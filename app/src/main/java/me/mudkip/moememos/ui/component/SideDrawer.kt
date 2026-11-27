@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Book
 import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Inventory2
@@ -160,6 +161,23 @@ fun SideDrawer(
                     modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding)
                 )
             }
+        }
+        item {
+            NavigationDrawerItem(
+                label = { Text("日记") },
+                icon = { Icon(Icons.Outlined.Book, contentDescription = null) },
+                selected = isSelected(RouteName.DIARY),
+                onClick = {
+                    scope.launch {
+                        memosNavController.navigate(RouteName.DIARY) {
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                        drawerState?.close()
+                    }
+                },
+                modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding)
+            )
         }
         item {
             NavigationDrawerItem(

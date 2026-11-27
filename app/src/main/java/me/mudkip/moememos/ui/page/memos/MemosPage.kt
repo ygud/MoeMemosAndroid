@@ -9,19 +9,26 @@ import androidx.compose.material3.PermanentNavigationDrawer
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.window.core.layout.WindowSizeClass
 import me.mudkip.moememos.ui.component.SideDrawer
+import me.mudkip.moememos.ui.page.common.RouteName
 
 @Composable
 fun MemosPage() {
     val windowSizeClass = currentWindowAdaptiveInfoV2().windowSizeClass
     val memosNavController = rememberNavController()
+    val navBackStackEntry by memosNavController.currentBackStackEntryAsState()
+    val isDiaryRoute = navBackStackEntry?.destination?.route == RouteName.DIARY
+
     MemosNavigationDrawer(
         permanent = windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_EXPANDED_LOWER_BOUND),
+        gesturesEnabled = !isDiaryRoute,
         drawerContent = { drawerState ->
             SideDrawer(memosNavController = memosNavController, drawerState = drawerState)
         },
@@ -33,6 +40,7 @@ fun MemosPage() {
 @Composable
 internal fun MemosNavigationDrawer(
     permanent: Boolean,
+    gesturesEnabled: Boolean = true,
     drawerContent: @Composable (DrawerState?) -> Unit,
     content: @Composable (DrawerState?) -> Unit,
 ) {
@@ -50,6 +58,7 @@ internal fun MemosNavigationDrawer(
     } else {
         ModalNavigationDrawer(
             drawerState = drawerState,
+            gesturesEnabled = gesturesEnabled,
             drawerContent = {
                 ModalDrawerSheet(drawerState = drawerState) { drawerContent(drawerState) }
             },

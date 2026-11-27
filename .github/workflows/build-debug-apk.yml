@@ -1,0 +1,78 @@
+name: Build Diary Release APK
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-release-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle cache
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Install NDK for native library stripping
+        run: |
+          ANDROID_TOOLS="$ANDROID_HOME/cmdline-tools/latest/bin"
+          if [[ -x "$ANDROID_TOOLS/android" ]]; then
+            "$ANDROID_TOOLS/android" --no-metrics --sdk="$ANDROID_HOME" sdk install "ndk;28.2.13676358"
+          else
+            "$ANDROID_TOOLS/sdkmanager" --sdk_root="$ANDROID_HOME" "ndk;28.2.13676358"
+          fi
+
+      - name: Generate release signing keystore
+        run: |
+          keytool -genkeypair -v \
+            -keystore "${RUNNER_TEMP}/release.keystore" \
+            -storepass moememos_diary \
+            -alias diary \
+            -keypass moememos_diary \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000 \
+            -dname "CN=MoeMemosDiary,O=LifeTrack,C=CN"
+
+      - name: Build minified Release APK
+        env:
+          ANDROID_SIGNING_STORE_FILE: ${{ runner.temp }}/release.keystore
+          ANDROID_SIGNING_STORE_PASSWORD: moememos_diary
+          ANDROID_SIGNING_KEY_ALIAS: diary
+          ANDROID_SIGNING_KEY_PASSWORD: moememos_diary
+        run: ./gradlew :app:assembleRelease
+
+      - name: Rename APK
+        run: cp app/build/outputs/apk/release/app-release.apk moememos-diary.apk
+
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: moememos-diary-apk
+          path: moememos-diary.apk
+
+      - name: Publish Release APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view diary-latest >/dev/null 2>&1; then
+            gh release upload diary-latest moememos-diary.apk --clobber
+          else
+            gh release create diary-latest moememos-diary.apk \
+              --title "Moe Memos + Diary" \
+              --notes "Auto-built minified Release APK with integrated Diary WebView page." \
+              --prerelease
+          fi

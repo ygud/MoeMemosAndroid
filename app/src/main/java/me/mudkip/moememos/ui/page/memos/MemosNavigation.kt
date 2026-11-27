@@ -72,6 +72,10 @@ fun MemosNavigation(
             }
         }
 
+        composable(RouteName.DIARY) {
+            DiaryPage(drawerState = drawerState)
+        }
+
         composable(RouteName.SEARCH) {
             SearchPage(navController = navController)
         }
